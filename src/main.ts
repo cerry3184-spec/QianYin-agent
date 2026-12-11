@@ -4,6 +4,18 @@ import { ToolRegistry } from "./tools/registry.ts";
 import type { AgentLoopInput } from "./core/types.ts";
 import { createReadFileTool } from "./tools/read-file.ts";
 import { createWriteFileTool } from "./tools/write-file.ts";
+import { createListDirTool } from "./tools/list-dir.ts";
+import { createTerminalTool } from "./tools/terminal.ts";
+import readline from "node:readline/promises";
+import { stdin, stdout } from "node:process";
+
+// 命令行确认函数：打印命令，等用户输入 y/n
+async function confirm(command: string): Promise<boolean> {
+  const rl = readline.createInterface({ input: stdin, output: stdout });
+  const answer = await rl.question(`\n⚠️  即将执行命令：${command}\n请输入 y 确认，其它键拒绝：\n`);
+  rl.close();
+  return answer.trim().toLowerCase() === "y";
+}
 
 // 1. 建注册表，注册一个加法工具
 const registry = new ToolRegistry();
@@ -28,6 +40,8 @@ registry.register({
 const ROOT = "C:/Users/weitian/Desktop/pi学习/picoagent";
 registry.register(createReadFileTool(ROOT));
 registry.register(createWriteFileTool(ROOT));
+registry.register(createListDirTool(ROOT));
+registry.register(createTerminalTool(ROOT, confirm));
 
 // 2. 工厂造 send，绑定 registry（闭包）
 const send = createOpenAISend(registry);
@@ -40,7 +54,7 @@ const input: AgentLoopInput = {
         content: [
           {
             type: "text",
-            text: "请在 sandbox-demo 目录下创建一个 hello.ts 文件，内容是一个打印 'hello from agent' 的 TypeScript 语句",
+            text: "帮我执行一下 node -v，看看当前的 Node 版本",
           },
         ],
       },
