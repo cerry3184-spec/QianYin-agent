@@ -56,9 +56,17 @@ export async function agentLoop(
     // 执行每个工具，结果塞回历史
     for (const call of calls) {
       const tool = registry.get(call.name);
-      const resultText = tool
-        ? String(await tool.execute(call.args))
-        : `错误：工具 ${call.name} 不存在`;
+      let resultText: string;
+      if (!tool) {
+        resultText = `错误：工具 ${call.name} 不存在`;
+      } else {
+        try {
+          resultText = String(await tool.execute(call.args));
+        } catch (e) {
+          // 错误变成结果交还模型，不中断循环（错误是值，不是异常）
+          resultText = `工具执行失败：${e instanceof Error ? e.message : String(e)}`;
+        }
+      }
       context.messages.push({
         role: "tool",
         content: [
