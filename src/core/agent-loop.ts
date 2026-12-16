@@ -33,17 +33,21 @@ export const fakeSend = async (
 // }
 
 //M2
-const MAX_STEPS = 10; // 防无限调用
+// const MAX_STEPS = 10; // 防无限调用
+// M4之后就做到可选择配置了孩子
 
 export async function agentLoop(
   input: AgentLoopInput,
   registry: ToolRegistry,
 ): Promise<Message[]> {
-  const { prompt, context, config, send } = input;
+  const { prompt, context, config, send, signal } = input;
   context.messages.push(...prompt.messages);
 
-  for (let step = 0; step < MAX_STEPS; step++) {
-    const reply = await send(context.messages, config.model);
+  const maxSteps = config.maxSteps ?? 10;
+  for (let step = 0; step < maxSteps; step++) {
+    if (signal?.aborted) break; // 用户取消了
+
+    const reply = await send(context.messages, config.model, signal);
     context.messages.push({ role: "assistant", content: reply });
 
     // 找工具调用块
@@ -61,7 +65,8 @@ export async function agentLoop(
         resultText = `错误：工具 ${call.name} 不存在`;
       } else {
         try {
-          resultText = String(await tool.execute(call.args));
+          const args = tool.schema ? tool.schema.parse(call.args) : call.args;
+          resultText = String(await tool.execute(args));
         } catch (e) {
           // 错误变成结果交还模型，不中断循环（错误是值，不是异常）
           resultText = `工具执行失败：${e instanceof Error ? e.message : String(e)}`;

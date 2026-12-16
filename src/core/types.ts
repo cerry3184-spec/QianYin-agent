@@ -30,6 +30,7 @@ export interface Context {
 // 这是第三个参数：配置
 export interface Config {
   model: string; // 第一版先直接用模型名字符串
+  maxSteps?: number; // 最大循环次数，默认 10
 }
 
 // 第四个参数：取消开关（第一版先占位，M4 才真正实现取消）
@@ -39,6 +40,7 @@ export type CancelSignal = AbortSignal | undefined;
 export type SendFn = (
   messages: Message[],
   model: string,
+  signal?: AbortSignal,
 ) => Promise<ContentBlock[]>;
 
 export interface AgentLoopInput {

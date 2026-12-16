@@ -40,7 +40,7 @@ function toProtocolMessage(m: { role: string; content: ContentBlock[] }) {
 
 // 工厂函数 + 闭包：外层接住 registry，内层返回的 SendFn 记住它
 export function createOpenAISend(registry: ToolRegistry): SendFn {
-  return async (messages, model) => {
+  return async (messages, model, signal) => {
     const base = process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
     const key = process.env.OPENAI_API_KEY;
     if (!key) throw new Error("缺少 OPENAI_API_KEY");
@@ -59,6 +59,7 @@ export function createOpenAISend(registry: ToolRegistry): SendFn {
         messages: protocolMessages,
         tools: registry.toToolDeclarations(),
       }),
+      signal, // (注意，这里的 signal 是可选的，如果没有传入，就不传给 fetch，且fetch(url, { signal }) 是原生 API)
     });
 
     if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);

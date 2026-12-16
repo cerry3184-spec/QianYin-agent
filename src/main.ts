@@ -8,11 +8,15 @@ import { createListDirTool } from "./tools/list-dir.ts";
 import { createTerminalTool } from "./tools/terminal.ts";
 import readline from "node:readline/promises";
 import { stdin, stdout } from "node:process";
+import { saveSession, loadSession } from "./sessions/session.ts";
+import { z } from "zod";
 
 // 命令行确认函数：打印命令，等用户输入 y/n
 async function confirm(command: string): Promise<boolean> {
   const rl = readline.createInterface({ input: stdin, output: stdout });
-  const answer = await rl.question(`\n⚠️  即将执行命令：${command}\n请输入 y 确认，其它键拒绝：\n`);
+  const answer = await rl.question(
+    `\n⚠️  即将执行命令：${command}\n请输入 y 确认，其它键拒绝：\n`,
+  );
   rl.close();
   return answer.trim().toLowerCase() === "y";
 }
@@ -30,6 +34,7 @@ registry.register({
     },
     required: ["a", "b"],
   },
+  schema: z.object({ a: z.number(), b: z.number() }),
   execute: (args) => {
     const a = Number(args.a);
     const b = Number(args.b);
@@ -44,8 +49,10 @@ registry.register(createListDirTool(ROOT));
 registry.register(createTerminalTool(ROOT, confirm));
 
 // 2. 工厂造 send，绑定 registry（闭包）
+
 const send = createOpenAISend(registry);
 
+const SESSION_FILE = "session.json";
 const input: AgentLoopInput = {
   prompt: {
     messages: [
@@ -60,12 +67,13 @@ const input: AgentLoopInput = {
       },
     ],
   },
-  context: { messages: [] },
+  context: { messages: loadSession(SESSION_FILE) },
   config: { model: process.env.OPENAI_MODEL! },
   signal: undefined,
   send,
 };
 
-agentLoop(input, registry).then((messages) =>
-  console.log(JSON.stringify(messages, null, 2)),
-);
+agentLoop(input, registry).then((messages) => {
+  console.log(JSON.stringify(messages, null, 2));
+  saveSession(SESSION_FILE, messages);
+});

@@ -1,9 +1,12 @@
+import type { ZodType } from "zod";
+
 export interface Tool {
   name: string;
   description: string;
   parameters: Record<string, unknown>;
   //参数是一个键值对对象，键是字符串，值是什么我暂时不知道，用的时候你自己判断。”
   execute: (args: Record<string, unknown>) => Promise<string> | string;
+  schema?: ZodType<Record<string, unknown>>; // 校验器：parse 后得到一个参数对象
 }
 
 export class ToolRegistry {
